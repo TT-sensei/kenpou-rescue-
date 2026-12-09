@@ -134,6 +134,16 @@ function showToast(message, imageUrl = '') {
 }
 
 function renderHome() {
+  const homeMessage = $('.kr-home-message');
+  if (homeMessage && !$('#home-monster-link')) {
+    const shortcut = document.createElement('button');
+    shortcut.type = 'button';
+    shortcut.id = 'home-monster-link';
+    shortcut.className = 'kr-text-button';
+    shortcut.dataset.action = 'open-monsters';
+    shortcut.textContent = 'ジャマモン図鑑 →';
+    homeMessage.append(shortcut);
+  }
   const discovered = getList('discovered-jammons');
   const readArticles = getList('read-articles');
   $('#home-solved').textContent = String(progress.getCompletedCount());
