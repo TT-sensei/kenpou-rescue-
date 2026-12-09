@@ -50,7 +50,7 @@
 
 ## 公開
 
-GitHub Pagesを有効にし、公開元を main ブランチの / (root) に設定します。
+このリポジトリでは、現時点でGitHub Pagesはまだ有効になっていません。Settings > Pages > Build and deployment > Source で Deploy from a branch を選び、Branch を main、Folder を /(root) にして保存すると公開できます。
 
 ## 公式資料
 
