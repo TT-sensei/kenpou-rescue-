@@ -482,3 +482,5 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 @media (max-width: 420px) {
   .kr-classify-row { grid-template-columns: 1fr; }
 }
+
+.kr-answer-grid.is-challenge { grid-template-columns: minmax(0,1fr); }
