@@ -61,7 +61,9 @@
 
 ## 公開
 
-このリポジトリでは、現時点でGitHub Pagesはまだ有効になっていません。Settings > Pages > Build and deployment > Source で Deploy from a branch を選び、Branch を main、Folder を /(root) にして保存すると公開できます。
+公開先：https://tt-sensei.github.io/kenpou-rescue-/
+
+GitHub Pagesで main ブランチのルートを公開します。反映には数分かかる場合があります。
 
 ## 公式資料
 
