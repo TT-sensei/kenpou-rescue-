@@ -436,7 +436,8 @@ function renderChallenge(grid, disabled) {
     if (!Array.isArray(state.order)) state.order = challenge.items.map((_, i) => i).sort(() => Math.random() - 0.5);
     if (!Array.isArray(state.selected)) state.selected = [];
     const available = make('div', 'kr-challenge-options');
-    challenge.items.forEach((item, index) => {
+    state.order.forEach((index) => {
+      const item = challenge.items[index];
       if (state.selected.includes(index)) return;
       const button = make('button', 'kr-challenge-option', item);
       button.type = 'button';
@@ -590,7 +591,8 @@ function renderReveal() {
     if (card) target.append(card);
   });
   const note = document.createElement('p');
-  note.textContent = currentMission.explanation;
+  const challenge = CHALLENGES[currentMission.id];
+  note.textContent = currentMission.explanation + (challenge?.note ? ' ' + challenge.note : '');
   target.append(note);
   currentMission.correctArticles.forEach((id) => addToList('read-articles', String(id)));
   renderHome();
