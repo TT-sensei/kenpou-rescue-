@@ -298,7 +298,7 @@ function renderMission() {
   const number = getMissionNumber(mission);
 
   $('#mission-area-name').textContent = area.title;
-  $('#mission-counter').textContent = '相談 ' + number + ' / 5';
+  $('#mission-counter').textContent = '相談 ' + number + ' / ' + MISSIONS.filter((item) => item.area === mission.area).length;
   $('#mission-id').textContent = 'CASE ' + mission.id.toUpperCase();
   $('#mission-state').textContent = progress.isCompleted(mission.id) ? '解決済み' : '相談受付中';
   $('#citizen-name').textContent = mission.citizen;
@@ -306,6 +306,9 @@ function renderMission() {
   $('#mission-title').textContent = mission.title;
   $('#mission-story').textContent = mission.story;
   $('#mission-clue').textContent = mission.clue;
+  const formatLabel = mission.format || '条文を見つけよう';
+  const questionMeta = $('#mission-question .kr-question-meta span:last-child');
+  if (questionMeta) questionMeta.textContent = formatLabel;
 
   if (jammon) {
     $('#jammon-image').src = NAVIAN_ROOT + '/' + jammon.image + '.webp';
