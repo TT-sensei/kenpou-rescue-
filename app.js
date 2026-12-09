@@ -28,7 +28,7 @@ const NAVI = {
 const BADGES = [
   { id: 'first-step', name: 'はじめの一歩', description: 'はじめての相談を解決', image: BADGE_ROOT + '/common/first-step/badge.webp' },
   { id: 'rights-guide', name: '権利の案内人', description: '10件の相談を解決', image: BADGE_ROOT + '/social/government/badge.webp' },
-  { id: 'mission-complete', name: 'まちのレスキュー隊', description: '30件すべての相談を解決', image: BADGE_ROOT + '/common/mission-complete/badge.webp' }
+  { id: 'mission-complete', name: 'まちのレスキュー隊', description: '40件すべての相談を解決', image: BADGE_ROOT + '/common/mission-complete/badge.webp' }
 ];
 const ACHIEVEMENTS = [
   { id: 'first-rescue', name: 'はじめてのレスキュー' },
@@ -345,7 +345,7 @@ function renderMission() {
     $('#mission-guide-text').textContent = NAVI.retry.message;
     $('#mission-question-text').textContent = mission.question;
     renderAnswerOptions(true);
-    $('#wrong-message').textContent = 'この場面に関係する条文は、ほかの選択肢にあるかもしれないよ。ヒントを確かめるか、もう一度考えてみよう。';
+    $('#wrong-message').textContent = CHALLENGES[mission.id] ? 'まだ正しく整理できていないところがあるよ。資料やヒントを確かめて、もう一度取り組もう。' : 'この場面に関係する条文は、ほかの選択肢にあるかもしれないよ。ヒントを確かめるか、もう一度考えてみよう。';
     $('#mission-panel').classList.remove('effect-wrong-shake');
     void $('#mission-panel').offsetWidth;
     $('#mission-panel').classList.add('effect-wrong-shake');
