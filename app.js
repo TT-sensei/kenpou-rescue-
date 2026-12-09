@@ -7,7 +7,7 @@ import {
   AchievementManager,
   BadgeManager
 } from 'https://tt-sensei.github.io/edu-components/index.js';
-import { ARTICLES, AREAS, MISSIONS, JAMMONS } from './content.js';
+import { ARTICLES, AREAS, MISSIONS, JAMMONS, CHALLENGES } from './content.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -73,6 +73,7 @@ let currentAreaId = 'life';
 let currentMission = null;
 let currentPhase = 'intro';
 let currentChoice = null;
+let currentChallengeState = null;
 let dictionaryFilter = 'すべて';
 let toastTimer = null;
 let stats = storage.load('stats', { attempts: 0, correct: 0, wrong: 0 });
@@ -258,6 +259,7 @@ function openMission(missionId) {
   currentAreaId = mission.area;
   currentPhase = 'intro';
   currentChoice = null;
+  currentChallengeState = null;
   addToList('discovered-jammons', mission.jammon);
   renderMission();
   screenManager.show('screen-mission');
@@ -364,7 +366,12 @@ function renderMission() {
 function renderAnswerOptions(disabled) {
   const grid = $('#answer-grid');
   grid.replaceChildren();
-  if (!currentMission || !currentChoice) return;
+  if (!currentMission) return;
+  if (CHALLENGES[currentMission.id]) {
+    renderChallenge(grid, disabled);
+    return;
+  }
+  if (!currentChoice) return;
   currentChoice.getChoices().forEach((label, index) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -389,6 +396,14 @@ function renderAnswerOptions(disabled) {
 
 function startQuestion() {
   if (!currentMission) return;
+  if (CHALLENGES[currentMission.id]) {
+    currentChoice = null;
+    currentChallengeState = {};
+    currentPhase = 'question';
+    renderMission();
+    return;
+  }
+  currentChallengeState = null;
   const labels = currentMission.options.map((ids) => labelForArticles(ids));
   const answer = getCorrectLabel(currentMission);
   currentChoice = new ChoiceQuestion({
@@ -400,6 +415,136 @@ function startQuestion() {
   }, { eventTarget: document, shuffle: true });
   currentPhase = 'question';
   renderMission();
+}
+
+
+function renderChallenge(grid, disabled) {
+  const challenge = CHALLENGES[currentMission.id];
+  if (!challenge) return;
+  const state = currentChallengeState || (currentChallengeState = {});
+  const make = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  const panel = make('div', 'kr-challenge');
+  panel.append(make('p', 'kr-challenge-title', challenge.title));
+  panel.append(make('p', 'kr-challenge-prompt', challenge.prompt));
+
+  if (challenge.type === 'order') {
+    if (!Array.isArray(state.order)) state.order = challenge.items.map((_, i) => i).sort(() => Math.random() - 0.5);
+    if (!Array.isArray(state.selected)) state.selected = [];
+    const available = make('div', 'kr-challenge-options');
+    challenge.items.forEach((item, index) => {
+      if (state.selected.includes(index)) return;
+      const button = make('button', 'kr-challenge-option', item);
+      button.type = 'button';
+      button.disabled = disabled;
+      button.addEventListener('click', () => {
+        state.selected.push(index);
+        renderAnswerOptions(false);
+      });
+      available.append(button);
+    });
+    panel.append(make('span', 'kr-challenge-label', '順番に選ぼう'));
+    panel.append(available);
+    panel.append(make('span', 'kr-challenge-label', '選んだ順番（押すと取り消せるよ）'));
+    const chosen = make('div', 'kr-challenge-options is-selected');
+    state.selected.forEach((index, position) => {
+      const button = make('button', 'kr-challenge-option is-picked', (position + 1) + '. ' + challenge.items[index]);
+      button.type = 'button';
+      button.disabled = disabled;
+      button.addEventListener('click', () => {
+        state.selected.splice(position, 1);
+        renderAnswerOptions(false);
+      });
+      chosen.append(button);
+    });
+    panel.append(chosen);
+  } else if (challenge.type === 'classify') {
+    if (!Array.isArray(state.answers)) state.answers = challenge.rows.map(() => '');
+    challenge.rows.forEach((row, index) => {
+      const rowBox = make('label', 'kr-classify-row');
+      rowBox.append(make('span', '', row.text));
+      const select = make('select', 'kr-classify-select');
+      select.disabled = disabled;
+      const placeholder = make('option', '', '選んでね');
+      placeholder.value = '';
+      select.append(placeholder);
+      challenge.categories.forEach((category) => {
+        const option = make('option', '', category);
+        option.value = category;
+        select.append(option);
+      });
+      select.value = state.answers[index] || '';
+      select.addEventListener('change', () => { state.answers[index] = select.value; });
+      rowBox.append(select);
+      panel.append(rowBox);
+    });
+  } else if (challenge.type === 'evidence') {
+    panel.append(make('div', 'kr-evidence-material', challenge.material));
+    if (state.answer === undefined) state.answer = -1;
+    const choices = make('div', 'kr-challenge-options');
+    challenge.options.forEach((option, index) => {
+      const button = make('button', 'kr-challenge-option' + (state.answer === index ? ' is-picked' : ''), option);
+      button.type = 'button';
+      button.disabled = disabled;
+      button.setAttribute('aria-pressed', String(state.answer === index));
+      button.addEventListener('click', () => {
+        state.answer = index;
+        renderAnswerOptions(false);
+      });
+      choices.append(button);
+    });
+    panel.append(choices);
+  } else if (challenge.type === 'multi') {
+    if (!Array.isArray(state.selected)) state.selected = [];
+    challenge.options.forEach((option) => {
+      const label = make('label', 'kr-multi-option');
+      const input = make('input');
+      input.type = 'checkbox';
+      input.value = option.id;
+      input.checked = state.selected.includes(option.id);
+      input.disabled = disabled;
+      input.addEventListener('change', () => {
+        state.selected = input.checked
+          ? [...state.selected, option.id]
+          : state.selected.filter((id) => id !== option.id);
+      });
+      label.append(input, make('span', '', option.label));
+      panel.append(label);
+    });
+  }
+
+  const submit = make('button', 'kr-primary-button kr-challenge-submit', '答えを確かめる');
+  submit.type = 'button';
+  submit.disabled = disabled;
+  submit.addEventListener('click', submitChallenge);
+  panel.append(submit);
+  grid.append(panel);
+}
+
+function submitChallenge() {
+  if (!currentMission || currentPhase !== 'question') return;
+  const challenge = CHALLENGES[currentMission.id];
+  const state = currentChallengeState || {};
+  let correct = false;
+  if (challenge.type === 'order') {
+    correct = JSON.stringify(state.selected || []) === JSON.stringify(challenge.answer);
+  } else if (challenge.type === 'classify') {
+    correct = challenge.rows.every((row, index) => state.answers?.[index] === row.answer);
+  } else if (challenge.type === 'evidence') {
+    correct = state.answer === challenge.answer;
+  } else if (challenge.type === 'multi') {
+    const selected = [...(state.selected || [])].sort();
+    const expected = [...challenge.answer].sort();
+    correct = JSON.stringify(selected) === JSON.stringify(expected);
+  }
+  stats.attempts = Number(stats.attempts || 0) + 1;
+  storage.save('stats', stats);
+  if (correct) handleCorrect();
+  else handleWrong();
 }
 
 function handleCorrect() {
@@ -452,7 +597,8 @@ function renderReveal() {
 }
 
 function renderSuccess() {
-  $('#success-summary').textContent = currentMission.explanation;
+  const challenge = CHALLENGES[currentMission.id];
+  $('#success-summary').textContent = currentMission.explanation + (challenge?.note ? ' ' + challenge.note : '');
   const container = $('#success-articles');
   container.replaceChildren();
   currentMission.correctArticles.forEach((id) => {
