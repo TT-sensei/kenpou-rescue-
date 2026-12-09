@@ -367,6 +367,7 @@ function renderAnswerOptions(disabled) {
   const grid = $('#answer-grid');
   grid.replaceChildren();
   if (!currentMission) return;
+  grid.classList.toggle('is-challenge', Boolean(CHALLENGES[currentMission.id]));
   if (CHALLENGES[currentMission.id]) {
     renderChallenge(grid, disabled);
     return;
