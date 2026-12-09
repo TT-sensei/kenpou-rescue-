@@ -459,3 +459,26 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* 多様な問題形式 */
+.kr-challenge { display: grid; gap: 11px; width: 100%; }
+.kr-challenge-title { margin: 0; color: #397a86; font-size: 13px; font-weight: 900; }
+.kr-challenge-prompt { margin: 0 0 2px; color: #526675; font-size: 12px; line-height: 1.7; }
+.kr-challenge-label { color: #829099; font-size: 10px; font-weight: 800; }
+.kr-challenge-options { display: grid; gap: 7px; }
+.kr-challenge-option { width: 100%; min-height: 43px; padding: 10px 12px; border: 1px solid #dce5e6; border-radius: 11px; background: #fff; color: #435866; text-align: left; font-size: 11px; line-height: 1.55; font-weight: 700; cursor: pointer; }
+.kr-challenge-option:hover:not(:disabled) { border-color: #5f9aa1; background: #f4faf8; }
+.kr-challenge-option.is-picked { border-color: #5f9aa1; background: #eaf4f1; color: #286b73; }
+.kr-challenge-option:disabled { opacity: .7; cursor: default; }
+.kr-challenge-submit { width: 100%; margin-top: 5px; }
+.kr-challenge-submit:disabled { opacity: .55; cursor: default; }
+.kr-evidence-material { padding: 14px 15px; border-left: 3px solid #d4b06a; border-radius: 0 11px 11px 0; background: #f7f3e9; color: #6d604a; font-size: 12px; line-height: 1.8; }
+.kr-classify-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(118px,.8fr); align-items: center; gap: 9px; padding: 10px 11px; border: 1px solid #e1e8e5; border-radius: 11px; background: #fff; color: #526675; font-size: 11px; line-height: 1.55; }
+.kr-classify-select { min-width: 0; width: 100%; min-height: 39px; padding: 5px 8px; border: 1px solid #d8e3df; border-radius: 8px; background: #f8fbf9; color: #405b62; font: inherit; }
+.kr-multi-option { display: flex; align-items: flex-start; gap: 9px; padding: 11px 12px; border: 1px solid #dce5e6; border-radius: 11px; background: #fff; color: #526675; font-size: 11px; line-height: 1.55; cursor: pointer; }
+.kr-multi-option input { width: 18px; height: 18px; flex: 0 0 auto; margin: 0; accent-color: #397f83; }
+.kr-challenge-options.is-selected { min-height: 42px; padding: 8px; border: 1px dashed #cbdad3; border-radius: 11px; background: #f4f8f5; }
+@media (max-width: 420px) {
+  .kr-classify-row { grid-template-columns: 1fr; }
+}
