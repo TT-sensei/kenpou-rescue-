@@ -70,6 +70,7 @@ const screenManager = new ScreenManager({ eventTarget: document });
 $$('.kr-screen').forEach((screen) => screenManager.register(screen));
 
 let currentAreaId = 'life';
+let randomPlayMode = false;
 let currentMission = null;
 let currentPhase = 'intro';
 let currentChoice = null;
@@ -159,6 +160,7 @@ function goHome() {
 }
 
 function goMap() {
+  randomPlayMode = false;
   renderMap();
   screenManager.show('screen-map');
 }
@@ -627,11 +629,33 @@ function showAnswer() {
   renderMission();
 }
 
+function startRandomMission() {
+  randomPlayMode = true;
+  const remaining = MISSIONS.filter((mission) => !progress.isCompleted(mission.id));
+  const pool = remaining.length ? remaining : MISSIONS;
+  const next = pool[Math.floor(Math.random() * pool.length)];
+  if (!remaining.length) showToast('すべての相談を解決したよ！復習に挑戦しよう。');
+  openMission(next.id);
+}
+
 function finishMission() {
   if (!currentMission) return;
   const areaId = currentMission.area;
   currentMission = null;
   currentChoice = null;
+  if (randomPlayMode) {
+    const remaining = MISSIONS.filter((mission) => !progress.isCompleted(mission.id));
+    if (remaining.length) {
+      const next = remaining[Math.floor(Math.random() * remaining.length)];
+      showToast('相談を解決！次の相談が届いたよ。', BADGES[0].image);
+      openMission(next.id);
+    } else {
+      randomPlayMode = false;
+      goHome();
+      showToast('40件すべて解決！町のレスキュー隊だね。', BADGES[0].image);
+    }
+    return;
+  }
   openArea(areaId);
   showToast('相談を解決！新しい知識が図鑑に登録されたよ。', BADGES[0].image);
 }
@@ -905,7 +929,8 @@ document.addEventListener('click', (event) => {
   const actionButton = event.target.closest('[data-action]');
   if (!actionButton) return;
   const action = actionButton.dataset.action;
-  if (action === 'home' || action === 'back-home') goHome();
+  if (action === 'home' || action === 'back-home') { randomPlayMode = false; goHome(); }
+  else if (action === 'start-random') startRandomMission();
   else if (action === 'open-map') goMap();
   else if (action === 'open-dictionary') openDictionary();
   else if (action === 'open-monsters') openMonsters();
