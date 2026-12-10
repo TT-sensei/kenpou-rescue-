@@ -71,6 +71,8 @@ $$('.kr-screen').forEach((screen) => screenManager.register(screen));
 
 let currentAreaId = 'life';
 let randomPlayMode = false;
+let randomReviewMode = false;
+let randomReviewQueue = [];
 let currentMission = null;
 let currentPhase = 'intro';
 let currentChoice = null;
@@ -161,6 +163,8 @@ function goHome() {
 
 function goMap() {
   randomPlayMode = false;
+  randomReviewMode = false;
+  randomReviewQueue = [];
   renderMap();
   screenManager.show('screen-map');
 }
@@ -533,6 +537,21 @@ function submitChallenge() {
   if (!currentMission || currentPhase !== 'question') return;
   const challenge = CHALLENGES[currentMission.id];
   const state = currentChallengeState || {};
+  const complete = challenge.type === 'order'
+    ? (state.selected || []).length === challenge.items.length
+    : challenge.type === 'classify'
+      ? challenge.rows.every((row, index) => Boolean(state.answers?.[index]))
+      : challenge.type === 'evidence'
+        ? Number.isInteger(state.answer) && state.answer >= 0 && state.answer < challenge.options.length
+        : challenge.type === 'multi'
+          ? (state.selected || []).length > 0
+          : false;
+
+  if (!complete) {
+    showToast('まだ選んでいないところがあるよ。答えをそろえてから確かめよう。');
+    return;
+  }
+
   let correct = false;
   if (challenge.type === 'order') {
     correct = JSON.stringify(state.selected || []) === JSON.stringify(challenge.answer);
@@ -583,12 +602,55 @@ function awardAchievement(id) {
   if (badgeId) badgeManager.award(badgeId);
 }
 
+function appendChallengeAnswer(target) {
+  const challenge = CHALLENGES[currentMission.id];
+  if (!challenge) return;
+
+  const section = document.createElement('section');
+  section.className = 'kr-challenge-answer';
+  const heading = document.createElement('h3');
+  heading.textContent = 'この問題の正しい答え';
+  section.append(heading);
+
+  if (challenge.type === 'order') {
+    const list = document.createElement('ol');
+    challenge.answer.forEach((index) => {
+      const item = document.createElement('li');
+      item.textContent = challenge.items[index];
+      list.append(item);
+    });
+    section.append(list);
+  } else if (challenge.type === 'classify') {
+    const list = document.createElement('ul');
+    challenge.rows.forEach((row) => {
+      const item = document.createElement('li');
+      item.textContent = row.text + ' → ' + row.answer;
+      list.append(item);
+    });
+    section.append(list);
+  } else if (challenge.type === 'evidence') {
+    const answer = document.createElement('p');
+    answer.textContent = challenge.options[challenge.answer];
+    section.append(answer);
+  } else if (challenge.type === 'multi') {
+    const list = document.createElement('ul');
+    challenge.options.filter((option) => challenge.answer.includes(option.id)).forEach((option) => {
+      const item = document.createElement('li');
+      item.textContent = option.label;
+      list.append(item);
+    });
+    section.append(list);
+  }
+  target.append(section);
+}
+
 function renderReveal() {
   const target = $('#reveal-content');
   target.replaceChildren();
   const intro = document.createElement('p');
   intro.textContent = '正解は「' + getCorrectLabel(currentMission) + '」。';
   target.append(intro);
+  appendChallengeAnswer(target);
   currentMission.correctArticles.forEach((id) => {
     const card = createArticleExplain(id);
     if (card) target.append(card);
@@ -632,9 +694,14 @@ function showAnswer() {
 function startRandomMission() {
   randomPlayMode = true;
   const remaining = MISSIONS.filter((mission) => !progress.isCompleted(mission.id));
-  const pool = remaining.length ? remaining : MISSIONS;
-  const next = pool[Math.floor(Math.random() * pool.length)];
-  if (!remaining.length) showToast('すべての相談を解決したよ！復習に挑戦しよう。');
+  randomReviewMode = remaining.length === 0;
+  randomReviewQueue = randomReviewMode
+    ? [...MISSIONS].sort(() => Math.random() - 0.5)
+    : [];
+  const next = randomReviewMode
+    ? randomReviewQueue.shift()
+    : remaining[Math.floor(Math.random() * remaining.length)];
+  if (randomReviewMode) showToast('すべての相談を解決したよ！今回は復習に挑戦しよう。');
   openMission(next.id);
 }
 
@@ -643,6 +710,20 @@ function finishMission() {
   const areaId = currentMission.area;
   currentMission = null;
   currentChoice = null;
+
+  if (randomPlayMode && randomReviewMode) {
+    if (randomReviewQueue.length) {
+      showToast('復習できたね！次の相談も見てみよう。', BADGES[0].image);
+      openMission(randomReviewQueue.shift().id);
+    } else {
+      randomPlayMode = false;
+      randomReviewMode = false;
+      goHome();
+      showToast('復習おつかれさま！相談をひととおり見直したね。', BADGES[0].image);
+    }
+    return;
+  }
+
   if (randomPlayMode) {
     const remaining = MISSIONS.filter((mission) => !progress.isCompleted(mission.id));
     if (remaining.length) {
@@ -652,7 +733,7 @@ function finishMission() {
     } else {
       randomPlayMode = false;
       goHome();
-      showToast('40件すべて解決！町のレスキュー隊だね。', BADGES[0].image);
+      showToast('すべての相談を解決！町のレスキュー隊だね。', BADGES[0].image);
     }
     return;
   }
@@ -929,13 +1010,16 @@ document.addEventListener('click', (event) => {
   const actionButton = event.target.closest('[data-action]');
   if (!actionButton) return;
   const action = actionButton.dataset.action;
-  if (action === 'home' || action === 'back-home') { randomPlayMode = false; goHome(); }
+  if (action === 'home' || action === 'back-home') { randomPlayMode = false; randomReviewMode = false; randomReviewQueue = []; goHome(); }
   else if (action === 'start-random') startRandomMission();
   else if (action === 'open-map') goMap();
   else if (action === 'open-dictionary') openDictionary();
   else if (action === 'open-monsters') openMonsters();
   else if (action === 'open-records') openRecords();
   else if (action === 'return-area') {
+    randomPlayMode = false;
+    randomReviewMode = false;
+    randomReviewQueue = [];
     if (currentMission) openArea(currentMission.area);
     else openArea(currentAreaId);
   }
