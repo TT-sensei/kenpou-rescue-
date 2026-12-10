@@ -540,3 +540,29 @@ button:focus-visible, input:focus-visible, a:focus-visible {
   .kr-dispatch-steps { font-size:8px; }
   .kr-dispatch-steps i { width:17px; height:17px; }
 }
+
+
+/* 解答を見たときの正しい答え */
+
+.kr-challenge-answer {
+  margin: 12px 0;
+  padding: 13px 15px;
+  border: 1px solid #dce8e4;
+  border-radius: 13px;
+  background: #f5f9f6;
+  color: #405968;
+  font-size: 12px;
+  line-height: 1.75;
+}
+.kr-challenge-answer h3 {
+  margin: 0 0 7px;
+  color: #28798a;
+  font-size: 12px;
+}
+.kr-challenge-answer ol,
+.kr-challenge-answer ul {
+  margin: 0;
+  padding-left: 1.5em;
+}
+.kr-challenge-answer li + li { margin-top: 3px; }
+.kr-challenge-answer p { margin: 0; }
